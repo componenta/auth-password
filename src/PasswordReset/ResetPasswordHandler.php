@@ -80,7 +80,7 @@ final readonly class ResetPasswordHandler implements RequestHandlerInterface
     private function json(int $status, array $data): ResponseInterface
     {
         $response = $this->responses->createResponse($status);
-        $response->getBody()->write(json_encode($data, JSON_THROW_ON_ERROR));
+        JsonResponseBody::write($response, $data);
 
         return $response
             ->withHeader('Content-Type', 'application/json')
