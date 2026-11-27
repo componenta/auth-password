@@ -1,6 +1,6 @@
 # Componenta Auth Password
 
-Password authentication for Componenta Auth 3.
+Password authentication for Componenta Auth 4.
 
 The package owns password payload extraction, password verification, browser
 password login, and password-reset HTTP contracts. Password persistence and
@@ -10,14 +10,22 @@ Browser login requires a Componenta pre-authentication transaction and always
 issues a fresh `AuthSession`. Remember-me is deliberately a separate
 capability.
 
-## Version 2 compatibility
+## Requirements
 
-Version 2.0.0 requires `componenta/auth-session-http ^2.0.1`. Its browser
-security contract uses `componenta/http-csrf-middleware ^3.0`, which validates
-Origin/Referer on unsafe requests and rejects missing origin metadata by
-default. Upgrade the session HTTP and CSRF packages together; do not disable
-origin validation to preserve older clients.
+PHP 8.4 or newer and the coordinated Componenta Auth 4 dependencies:
+`componenta/auth ^4.0.0`, `componenta/auth-session ^2.0.0` and
+`componenta/auth-session-http ^3.0.0`. The browser transport uses
+`componenta/http-csrf-middleware ^4.0.0`. Unsafe CSRF-protected requests require
+valid Origin/Referer evidence and an admitted CSRF token.
 
-See [the changelog](CHANGELOG.md) for migration details. Session issuance
-continues to use the shared Componenta Auth session APIs; this package does
-not create an independent session or CSRF stack.
+Upgrade these packages together. Session issuance uses the shared Componenta
+Auth session APIs. See [CHANGELOG.md](CHANGELOG.md) for migration details.
+
+One-time bearer support requires `componenta/auth-token ^1.0.1`.
+
+Password verification uses `componenta/password ^2.0.0`. Bcrypt verification
+rejects passwords longer than 72 bytes or containing a NUL byte; an identical
+72-byte prefix is insufficient. Applications that previously accepted longer
+bcrypt passwords must provide a password-reset path. Configure Argon2 when
+longer passwords are required. Verification follows the stored hash algorithm,
+including when the configured algorithm for new hashes differs.

@@ -11,7 +11,7 @@
         "componenta/auth-session-http": "^3.0.0",
         "componenta/auth-token": "^1.0.1",
         "componenta/identity": "^1.1.1",
-        "componenta/password": "^1.0.0",
+        "componenta/password": "^2.0.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0"
@@ -58,7 +58,8 @@
     "extra": {
         "branch-alias": {
             "dev-main": "2.0.x-dev",
-            "dev-release/auth-dependency-baseline-2026-11-26": "3.0.x-dev"
+            "dev-release/auth-dependency-baseline-2026-11-26": "3.0.x-dev",
+            "dev-fix/auth-dependency-audit-2026-11-27": "3.0.x-dev"
         }
     },
     "config": {

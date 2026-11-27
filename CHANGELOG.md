@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased (3.0.0)
+
+### Dependency compatibility
+
+- Require Componenta Auth 4, Auth Session 2 and Auth Session HTTP 3, including
+  the CSRF 4 browser transport. Upgrade the authentication packages together;
+  the previous Auth 3 and Session HTTP 2 dependency families are incompatible.
+- Require `componenta/identity ^1.1.1`.
+- Require `componenta/auth-http ^2.0.0` for the shared credential transport.
+- Require `componenta/auth-token ^1.0.1` for corrected token lifecycle handling.
+- Require `componenta/password ^2.0.0`. Bcrypt passwords exceeding 72 bytes
+  or containing NUL bytes are rejected instead of verifying a truncated prefix.
+  Applications supporting such legacy passwords need a password-reset path.
+  Existing Argon2 hashes continue to support longer passwords.
+
+### Verification
+
+- Exercise password authentication with the real password library, including
+  the bcrypt length boundary, rejected suffixes and NUL bytes, incorrect
+  passwords, and long Argon2 passwords when new hashes are configured as bcrypt.
+
 ## v2.0.0 — coordinated session-http 2 / CSRF v3 migration (2026-10-10)
 
 ### Dependency compatibility
