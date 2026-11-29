@@ -10,6 +10,7 @@ use Componenta\Auth\AuthenticationGuardInterface;
 use Componenta\Auth\AuthenticationResult;
 use Componenta\Auth\AuthenticatorInterface;
 use Componenta\Auth\Denied\DeniedReason;
+use Componenta\Auth\Http\CredentialTransportState;
 use Componenta\Auth\Http\DeniedResponseFactoryInterface;
 use Componenta\Auth\Http\PayloadStorageInterface;
 use Componenta\Auth\IdentityProviderInterface;
@@ -31,11 +32,20 @@ use Componenta\Identity\UuidInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LoginAdmissionTest extends TestCase
 {
-    public function testFinalAdmissionDenialCannotPublishASession(): void
+    /** @return iterable<string, array{bool}> */
+    public static function pendingWork(): iterable
+    {
+        yield 'no pending credential' => [false];
+        yield 'reentrant cleanup' => [true];
+    }
+
+    #[DataProvider('pendingWork')]
+    public function testFinalAdmissionDenialCannotPublishASession(bool $reentrant): void
     {
         $uuids = new UuidFactory();
         $identity = new readonly class($uuids->generate()) implements IdentityInterface {
@@ -72,11 +82,24 @@ final class LoginAdmissionTest extends TestCase
             new AuthenticatedSessionIssuer($sessions, $policies, new AuthenticationAdmission($provider, $guard)),
             new AuthSessionGrantPublisher($sessions, $storage), $metadata, $denied, new Psr17Factory(),
         );
+        $state = new CredentialTransportState();
+        $discarded = 0;
+        if ($reentrant) {
+            $state->queue($storage, new \stdClass());
+            $state->onDiscard(static function () use ($state, $storage, &$discarded): void {
+                ++$discarded;
+                $state->queue($storage, new \stdClass());
+                $state->onDiscard(static function () use (&$discarded): void { ++$discarded; });
+            });
+        }
         $request = (new ServerRequest('POST', 'https://example.test/login'))
+            ->withAttribute(CredentialTransportState::class, $state)
             ->withCookieParams(['__Host-auth_pre' => PreAuthenticationCredential::generate()->toString()])
             ->withHeader('X-Pre-Auth-Token', PreAuthenticationRequestToken::generate()->toString())
             ->withParsedBody(['email' => 'user@example.test', 'password' => 'example-password']);
-        $response = $handler->handle($request);
+        $response = $state->apply($request, $handler->handle($request));
+        self::assertTrue($state->empty);
+        self::assertSame($reentrant ? 2 : 0, $discarded);
         self::assertSame(401, $response->getStatusCode());
         self::assertSame('', (string) $response->getBody());
         self::assertStringContainsString('no-store', $response->getHeaderLine('Cache-Control'));
