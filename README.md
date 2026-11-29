@@ -29,3 +29,8 @@ rejects passwords longer than 72 bytes or containing a NUL byte; an identical
 bcrypt passwords must provide a password-reset path. Configure Argon2 when
 longer passwords are required. Verification follows the stored hash algorithm,
 including when the configured algorithm for new hashes differs.
+
+Password-reset response bodies and response headers use the common Auth HTTP
+helpers. A failed response preparation cannot enqueue a reset request or invoke
+the reset service on the success path. JSON and header transport errors are
+reported without retaining a potentially secret-bearing exception.

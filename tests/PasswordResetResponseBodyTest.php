@@ -24,7 +24,7 @@ final class PasswordResetResponseBodyTest extends TestCase
     public static function publications(): iterable
     {
         foreach (['request', 'reset'] as $operation) {
-            foreach (['complete', 'partial', 'stalled', 'throwing'] as $mode) {
+            foreach (['complete', 'partial', 'stalled', 'throwing', 'not-writable', 'header-failure'] as $mode) {
                 yield $operation . '-' . $mode => [$operation, $mode];
             }
         }
@@ -39,6 +39,7 @@ final class PasswordResetResponseBodyTest extends TestCase
         };
         $failure = new \RuntimeException('Synthetic stream failure.');
         $stream = $this->createStub(StreamInterface::class);
+        $stream->method('isWritable')->willReturn($mode !== 'not-writable');
         $stream->method('write')->willReturnCallback(static function (string $bytes) use ($sink, $mode, $failure): int {
             if (++$sink->calls > 1) {
                 if ($mode === 'stalled') {
@@ -49,14 +50,28 @@ final class PasswordResetResponseBodyTest extends TestCase
                 }
             }
 
-            $written = $mode === 'complete' ? strlen($bytes) : min(7, strlen($bytes));
+            $written = in_array($mode, ['complete', 'header-failure'], true) ? strlen($bytes) : min(7, strlen($bytes));
             $sink->body .= substr($bytes, 0, $written);
 
             return $written;
         });
         $stream->method('__toString')->willReturnCallback(static fn(): string => $sink->body);
         $responses = $this->createStub(ResponseFactoryInterface::class);
-        $responses->method('createResponse')->willReturn(new Response(200, [], $stream));
+        if ($mode === 'header-failure') {
+            $staged = $this->createStub(ResponseInterface::class);
+            $staged->method('getBody')->willReturn($stream);
+            $staged->method('withHeader')->willReturnCallback(
+                static function (string $name, mixed $value) use ($failure, $staged): ResponseInterface {
+                    if ($name === 'Pragma') {
+                        throw $failure;
+                    }
+                    return $staged;
+                },
+            );
+            $responses->method('createResponse')->willReturn($staged);
+        } else {
+            $responses->method('createResponse')->willReturn(new Response(200, [], $stream));
+        }
         $transitions = 0;
 
         if ($operation === 'request') {
@@ -91,12 +106,19 @@ final class PasswordResetResponseBodyTest extends TestCase
             $failureObserved = $exception;
         }
 
-        if (in_array($mode, ['stalled', 'throwing'], true)) {
+        if (!in_array($mode, ['complete', 'partial'], true)) {
             self::assertInstanceOf(\RuntimeException::class, $failureObserved, 'Incomplete response must not be returned as success.');
             self::assertNull($response);
             self::assertSame(0, $transitions);
-            if ($mode === 'throwing') {
-                self::assertSame($failure, $failureObserved);
+            if ($mode === 'header-failure') {
+                self::assertInstanceOf(\Componenta\Auth\Http\Exception\TransportException::class, $failureObserved);
+                self::assertSame('Could not apply authentication response headers.', $failureObserved->getMessage());
+            } else {
+                self::assertSame('Could not write a complete authentication response.', $failureObserved->getMessage());
+            }
+            self::assertNull($failureObserved->getPrevious());
+            if ($mode === 'not-writable') {
+                self::assertSame('', $sink->body);
             }
 
             return;
@@ -106,7 +128,14 @@ final class PasswordResetResponseBodyTest extends TestCase
         self::assertInstanceOf(ResponseInterface::class, $response);
         self::assertSame(200, $response->getStatusCode());
         self::assertJson((string) $response->getBody());
-        self::assertArrayHasKey('message', json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame(
+            ['message' => $operation === 'request'
+                ? 'If the account exists, a reset link has been sent.'
+                : 'Password has been reset successfully.'],
+            json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR),
+        );
+        self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+        self::assertSame('no-cache', $response->getHeaderLine('Pragma'));
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
         self::assertSame(1, $transitions);
     }

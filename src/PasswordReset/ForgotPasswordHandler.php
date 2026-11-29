@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Auth\Password\PasswordReset;
 
+use Componenta\Auth\Http\CredentialResponseHeaders;
+use Componenta\Auth\Http\JsonResponseBody;
 use Componenta\Auth\Token\TokenPurpose;
 use Componenta\Auth\Token\TokenRequest;
 use Componenta\Auth\Token\TokenRequestQueueInterface;
@@ -55,9 +57,6 @@ final readonly class ForgotPasswordHandler implements RequestHandlerInterface
         $response = $this->responses->createResponse($status);
         JsonResponseBody::write($response, $data);
 
-        return $response
-            ->withHeader('Content-Type', 'application/json')
-            ->withHeader('Cache-Control', 'no-store')
-            ->withHeader('Pragma', 'no-cache');
+        return CredentialResponseHeaders::applyJson($response);
     }
 }
