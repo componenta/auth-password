@@ -34,3 +34,8 @@ Password-reset response bodies and response headers use the common Auth HTTP
 helpers. A failed response preparation cannot enqueue a reset request or invoke
 the reset service on the success path. JSON and header transport errors are
 reported without retaining a potentially secret-bearing exception.
+
+Browser password login requires consumption of the same pre-authentication
+transaction that was verified before password authentication. A missing or
+different consumed transaction denies session issuance and clears the stale
+browser pre-authentication credentials.

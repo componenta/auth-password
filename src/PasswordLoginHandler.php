@@ -42,7 +42,8 @@ final readonly class PasswordLoginHandler implements RequestHandlerInterface
     ): ResponseInterface {
         $payload = $this->extractor->extract($request);
 
-        if ($this->preAuthentication->verify($request) === null) {
+        $verified = $this->preAuthentication->verify($request);
+        if ($verified === null) {
             return $this->deniedResponses->create(new InvalidCredentials());
         }
 
@@ -66,8 +67,11 @@ final readonly class PasswordLoginHandler implements RequestHandlerInterface
             $this->responses->createResponse(204),
         );
 
-        if ($this->preAuthentication->consume($request) === null) {
-            return $this->deniedResponses->create(new InvalidCredentials());
+        $consumed = $this->preAuthentication->consume($request);
+        if ($consumed === null || !$consumed->uuid->equals($verified->uuid)) {
+            return $this->preAuthenticationPublisher->clear(
+                $this->deniedResponses->create(new InvalidCredentials()),
+            );
         }
 
         $transportState = $request->getAttribute(
