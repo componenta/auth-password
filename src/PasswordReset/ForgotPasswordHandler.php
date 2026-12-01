@@ -9,6 +9,7 @@ use Componenta\Auth\Http\JsonResponseBody;
 use Componenta\Auth\Token\TokenPurpose;
 use Componenta\Auth\Token\TokenRequest;
 use Componenta\Auth\Token\TokenRequestQueueInterface;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -29,13 +30,16 @@ final readonly class ForgotPasswordHandler implements RequestHandlerInterface
         $body = $request->getParsedBody();
         $identity = is_array($body) ? ($body['email'] ?? null) : null;
 
-        if (
-            !is_string($identity)
-            || $identity === ''
-            || strlen($identity) > 320
-            || trim($identity) !== $identity
-            || preg_match('/[\x00-\x1F\x7F]/', $identity) === 1
-        ) {
+        if (!is_string($identity)) {
+            return $this->json(400, ['error' => 'invalid_email']);
+        }
+
+        try {
+            $work = new TokenRequest(
+                identity: $identity,
+                purpose: new TokenPurpose('password_reset'),
+            );
+        } catch (InvalidArgumentException) {
             return $this->json(400, ['error' => 'invalid_email']);
         }
 
@@ -43,10 +47,7 @@ final readonly class ForgotPasswordHandler implements RequestHandlerInterface
             'message' => 'If the account exists, a reset link has been sent.',
         ]);
 
-        $this->queue->enqueue(new TokenRequest(
-            identity: $identity,
-            purpose: new TokenPurpose('password_reset'),
-        ));
+        $this->queue->enqueue($work);
 
         return $response;
     }
