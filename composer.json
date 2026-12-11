@@ -8,7 +8,7 @@
         "componenta/auth": "^4.0.0 || ^5.0",
         "componenta/auth-http": "^2.0.0",
         "componenta/auth-session": "^2.0.0",
-        "componenta/auth-session-http": "^3.0.0 || ^4.0",
+        "componenta/auth-session-http": "^4.0",
         "componenta/auth-token": "^2.0.0 || ^3.0",
         "componenta/identity": "^1.3",
         "componenta/password": "^2.0.0",
