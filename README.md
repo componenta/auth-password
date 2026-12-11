@@ -1,6 +1,6 @@
 # Componenta Auth Password
 
-Password authentication for Componenta Auth 4.
+Password authentication for Componenta Auth 4 and 5.
 
 The package owns password payload extraction, password verification, browser
 password login, and password-reset HTTP contracts. Password persistence and
@@ -12,16 +12,20 @@ capability.
 
 ## Requirements
 
-PHP 8.4 or newer and the coordinated Componenta Auth 4 dependencies:
-`componenta/auth ^4.0.0`, `componenta/auth-session ^2.0.0` and
-`componenta/auth-session-http ^3.0.0`. The browser transport uses
+PHP 8.4 or newer with `componenta/auth ^4.0.0 || ^5.0`,
+`componenta/auth-session ^2.0.0`, `componenta/auth-session-http ^3.0.0 || ^4.0`
+and `componenta/identity ^1.3`. The browser transport uses
 `componenta/http-csrf-middleware ^4.0.0`. Unsafe CSRF-protected requests require
 valid Origin/Referer evidence and an admitted CSRF token.
 
 Upgrade these packages together. Session issuance uses the shared Componenta
 Auth session APIs. See [CHANGELOG.md](CHANGELOG.md) for migration details.
 
-One-time bearer support requires `componenta/auth-token ^1.0.1`.
+One-time bearer support requires `componenta/auth-token ^2.0.0 || ^3.0`.
+
+`PasswordIdentityProviderInterface` specializes the shared identifier lookup to
+return an identity that exposes its password hash through
+`PasswordHashAwareInterface`.
 
 Password verification uses `componenta/password ^2.0.0`. Bcrypt verification
 rejects passwords longer than 72 bytes or containing a NUL byte; an identical

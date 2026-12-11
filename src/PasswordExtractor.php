@@ -6,6 +6,7 @@ namespace Componenta\Auth\Password;
 
 use Componenta\Auth\Http\Exception\InvalidPayloadException;
 use Componenta\Auth\Http\PayloadExtractorInterface;
+use Componenta\Identity\Identifier;
 use Psr\Http\Message\ServerRequestInterface;
 
 final readonly class PasswordExtractor implements PayloadExtractorInterface
@@ -51,13 +52,7 @@ final readonly class PasswordExtractor implements PayloadExtractorInterface
         $identity = $body[$this->identityField];
         $password = $body[$this->passwordField];
 
-        if (
-            !is_string($identity)
-            || $identity === ''
-            || strlen($identity) > 320
-            || trim($identity) !== $identity
-            || preg_match('/[\x00-\x1F\x7F]/', $identity) === 1
-        ) {
+        if (!is_string($identity) || !Identifier::isValid($identity)) {
             throw InvalidPayloadException::invalidField($this->identityField);
         }
 

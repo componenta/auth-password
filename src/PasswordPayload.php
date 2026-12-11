@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Auth\Password;
 
+use Componenta\Identity\Identifier;
+
 final readonly class PasswordPayload implements \JsonSerializable
 {
     public function __construct(
@@ -11,12 +13,7 @@ final readonly class PasswordPayload implements \JsonSerializable
         #[\SensitiveParameter]
         public string $password,
     ) {
-        if (
-            $this->identity === ''
-            || strlen($this->identity) > 320
-            || trim($this->identity) !== $this->identity
-            || preg_match('/[\x00-\x1F\x7F]/', $this->identity) === 1
-        ) {
+        if (!Identifier::isValid($this->identity)) {
             throw new \InvalidArgumentException(
                 'Password identity is invalid.',
             );
