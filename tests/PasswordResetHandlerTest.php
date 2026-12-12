@@ -47,6 +47,8 @@ final class PasswordResetHandlerTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+        self::assertSame('no-cache', $response->getHeaderLine('Pragma'));
     }
 
     public function testInvalidResetInputDoesNotInvokeTheResetService(): void
@@ -63,6 +65,8 @@ final class PasswordResetHandlerTest extends TestCase
 
         self::assertSame(422, $response->getStatusCode());
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+        self::assertSame('no-cache', $response->getHeaderLine('Pragma'));
         self::assertSame(
             ['errors' => [
                 'token' => ['Token is invalid.'],
@@ -102,6 +106,8 @@ final class PasswordResetHandlerTest extends TestCase
 
         self::assertSame($status, $response->getStatusCode());
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+        self::assertSame('no-cache', $response->getHeaderLine('Pragma'));
         self::assertSame($payload, json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

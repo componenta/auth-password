@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Componenta\Auth\Password\PasswordReset;
 
-use Componenta\Auth\Http\CredentialResponseHeaders;
 use Componenta\Auth\Http\JsonResponseBody;
 use Componenta\Auth\Token\TokenPurpose;
 use Componenta\Auth\Token\TokenRequest;
@@ -31,7 +30,7 @@ final readonly class ForgotPasswordHandler implements RequestHandlerInterface
         $identity = is_array($body) ? ($body['email'] ?? null) : null;
 
         if (!is_string($identity)) {
-            return $this->json(400, ['error' => 'invalid_email']);
+            return JsonResponseBody::create($this->responses, 400, ['error' => 'invalid_email']);
         }
 
         try {
@@ -40,24 +39,15 @@ final readonly class ForgotPasswordHandler implements RequestHandlerInterface
                 purpose: new TokenPurpose('password_reset'),
             );
         } catch (InvalidArgumentException) {
-            return $this->json(400, ['error' => 'invalid_email']);
+            return JsonResponseBody::create($this->responses, 400, ['error' => 'invalid_email']);
         }
 
-        $response = $this->json(200, [
+        $response = JsonResponseBody::create($this->responses, 200, [
             'message' => 'If the account exists, a reset link has been sent.',
         ]);
 
         $this->queue->enqueue($work);
 
         return $response;
-    }
-
-    /** @param array<string, mixed> $data */
-    private function json(int $status, array $data): ResponseInterface
-    {
-        $response = $this->responses->createResponse($status);
-        JsonResponseBody::write($response, $data);
-
-        return CredentialResponseHeaders::applyJson($response);
     }
 }

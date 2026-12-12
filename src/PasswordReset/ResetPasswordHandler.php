@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Componenta\Auth\Password\PasswordReset;
 
-use Componenta\Auth\Http\CredentialResponseHeaders;
 use Componenta\Auth\Http\JsonResponseBody;
 use Componenta\Auth\Token\TokenCredential;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -56,10 +55,10 @@ final readonly class ResetPasswordHandler implements RequestHandlerInterface
         }
 
         if ($errors !== []) {
-            return $this->json(422, ['errors' => $errors]);
+            return JsonResponseBody::create($this->responses, 422, ['errors' => $errors]);
         }
 
-        $success = $this->json(200, [
+        $success = JsonResponseBody::create($this->responses, 200, [
             'message' => 'Password has been reset successfully.',
         ]);
 
@@ -67,23 +66,14 @@ final readonly class ResetPasswordHandler implements RequestHandlerInterface
         /** @var non-empty-string $password */
         return match ($this->reset->reset($credential, $password)) {
             PasswordResetResult::Success => $success,
-            PasswordResetResult::InvalidToken => $this->json(400, [
+            PasswordResetResult::InvalidToken => JsonResponseBody::create($this->responses, 400, [
                 'error' => 'invalid_token',
             ]),
-            PasswordResetResult::PasswordRejected => $this->json(422, [
+            PasswordResetResult::PasswordRejected => JsonResponseBody::create($this->responses, 422, [
                 'errors' => [
                     'password' => ['Password does not satisfy policy.'],
                 ],
             ]),
         };
-    }
-
-    /** @param array<string, mixed> $data */
-    private function json(int $status, array $data): ResponseInterface
-    {
-        $response = $this->responses->createResponse($status);
-        JsonResponseBody::write($response, $data);
-
-        return CredentialResponseHeaders::applyJson($response);
     }
 }
