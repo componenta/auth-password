@@ -13,6 +13,8 @@ use Componenta\Auth\Password\PasswordStrategy;
 use Componenta\Identity\IdentityInterface;
 use Componenta\Identity\Uuid;
 use Componenta\Identity\UuidInterface;
+use Componenta\Stdlib\PasswordHash;
+use Componenta\Stdlib\PasswordHasher;
 use Componenta\Stdlib\PasswordHasherInterface;
 use Componenta\Stdlib\PasswordVerifierInterface;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +27,6 @@ final class PasswordStrategyTest extends TestCase
         $strategy = new PasswordStrategy(
             new PasswordProviderFixture($identity),
             new PasswordVerifierFixture(),
-            'dummy',
         );
 
         $result = $strategy->attempt(
@@ -34,8 +35,9 @@ final class PasswordStrategyTest extends TestCase
         );
 
         self::assertSame($identity, $result->subject);
-        self::assertSame(['password'], $result->evidence?->methods);
-        self::assertSame(['knowledge'], $result->evidence?->capabilities);
+        self::assertNotNull($result->evidence);
+        self::assertSame(['password'], $result->evidence->methods);
+        self::assertSame(['knowledge'], $result->evidence->capabilities);
     }
 
     public function testUnknownIdentityStillRunsDummyVerification(): void
@@ -92,14 +94,14 @@ final class PasswordVerifierFixture implements
     PasswordVerifierInterface
 {
     public int $verifications = 0;
-    public ?string $lastHash = null;
+    public string|PasswordHash|null $lastHash = null;
 
-    public function hash(string $password): string
+    public function hash(string $password): PasswordHash
     {
-        return 'dummy';
+        return (new PasswordHasher(options: ['cost' => 4]))->hash($password);
     }
 
-    public function verify(string $password, string $hash): bool
+    public function verify(string $password, string|PasswordHash $hash): bool
     {
         ++$this->verifications;
         $this->lastHash = $hash;

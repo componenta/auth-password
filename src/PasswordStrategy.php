@@ -23,7 +23,7 @@ final class PasswordStrategy implements AuthenticationStrategyInterface
         ?string $dummyHash = null,
     ) {
         $this->dummyHash = $dummyHash
-            ?? $this->hasher->hash('componenta-auth-password-dummy');
+            ?? $this->hasher->hash('componenta-auth-password-dummy')->value;
     }
 
     #[\Override]

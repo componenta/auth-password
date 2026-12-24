@@ -34,7 +34,7 @@ final class PasswordHasherIntegrationTest extends TestCase
         bool $accepted,
     ): void {
         $hasher = new PasswordHasher(options: ['cost' => 4]);
-        $identity = self::identity($hasher->hash(str_repeat('a', 72)));
+        $identity = self::identity($hasher->hash(str_repeat('a', 72))->value);
         $strategy = new PasswordStrategy(
             self::provider($identity),
             $hasher,
